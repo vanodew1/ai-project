@@ -71,3 +71,9 @@ training), 3 runs each, unless marked Kaggle.
 - Made `submissions/agent_v12_kaggle_cell.py`: one cell that writes the v12 folder (with the dt skill)
   into a copy of the Getting Started notebook, sets the seed, and picks the 17 screen bugs.
 - Checked at home: the files it writes match agent_v12 exactly. Next: run seeds 1 and 2 on Kaggle.
+
+**v12b: fix for Kaggle shared /tmp (2026-11-28)**
+- Found: on Kaggle the harness runs every bug as a plain process on one machine, so v12's `dt` kept
+  attempts in one shared `/tmp/dt`. From bug 2 on it counted earlier bugs' attempts and could apply their patches.
+- v12b keeps each bug's attempts and clock in its own folder (keyed on the workspace path). Same behavior at home.
+- Tested with two fake tasks: v12 said "Attempt 2" on the second task, v12b says "Attempt 1". Cell: `agent_v12b_kaggle_cell.py`.
