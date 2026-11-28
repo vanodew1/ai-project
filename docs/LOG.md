@@ -128,3 +128,4 @@ training), 3 runs each, unless marked Kaggle.
 - `dt find` now also lists the 6 best-matching functions with line ranges. It skips docs/scripts unless the issue is about docs, and keeps short quoted keys like "$ref". Offline check on the 17 snapshots: gold function listed 0 -> 11 of 16; gold file in top 3: 11 -> 13.
 - `dt show` prints the "relies on" hints before the code and cuts code to fit the harness's 5000-char output (the hints used to get cut off; for 9555 they point at the gold function).
 - Prompt: the repro must call the real library, not a mock.
+- v15 Kaggle seed 1: 8/17 home grade (v14 seed 1: 10). It lost 14492 (edited tutorial001 instead of tutorial001_1), 9753 (first opened scripts/translate.py) and 6644, and gained 7315. The same mistakes still happen: wrong function on 7427 (proxy_bypass_registry), and a pile of failed line-number edits on 9555. v16's find/show changes target 9753, 7427 and 9555.
