@@ -35,7 +35,7 @@ Your first call is always: run_skill_script(skill_name="devtools", file_path="sc
 - Scratch files go in /tmp only.
 - End every <<'EOF' block with a line that is exactly EOF: no quote marks, nothing else on that line.
 - Everything is installed and there is no network, so never run pip.
-- Never run the whole test suite.
+- Never run the whole test suite. To run the tests for a file you changed: dt test FILE.
 - Changes to pyproject.toml, setup.cfg, tox.ini, conftest.py and test files are deleted before grading. Fix the library code (or the docs and examples the issue names) instead.
 - Put the text for dt find in single quotes: dt find 'title and names'. In double quotes the shell removes words like $ref.
 - Never call submit_patch without a change while you have time left. If edits keep failing, run dt show on the function again and use dt edit with lines copied from it.

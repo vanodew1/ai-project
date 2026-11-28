@@ -117,3 +117,8 @@ training), 3 runs each, unless marked Kaggle.
 
 **Kaggle section 5 fix (2026-11-28)**
 - v15 run failed every bug in 5 s: App rejected EventsCompactionConfig (class loaded twice in the notebook). Cell now passes a plain dict, which App always accepts.
+- v15 also (from the v14 seed 1 traces and the seed 2 log):
+  - dt save runs whole test files first (as the grader does) and prints each broken test's error message; it refuses to save the same broken change twice. Before, a `-k` name filter missed broken tests (7205, 14851).
+  - dt understands START-100, START-1 END-20, AFTER_LINE 5 and END. `dt edit FILE N` with no new lines no longer deletes the line. Inline words form one line. A failed edit always restores the file. Output goes to stdout only, because the harness hides stdout on failure.
+  - It reports a no-op edit as NO CHANGE and shows which old lines an edit replaced. unescape no longer adds blank lines. dt find keeps quoted keys like "$ref" as search terms.
+  - Replay of the past Kaggle edits with the v15 dt: v14 traces 12 -> 14 OK, v13 traces 24 -> 28 OK.

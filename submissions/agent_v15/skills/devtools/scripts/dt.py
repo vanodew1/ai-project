@@ -116,6 +116,8 @@ def keywords(text):
         q = a or b
         if " " in q:
             add(q, "error")
+        elif q.startswith("$") or ("_" in q and q.isidentifier()):
+            found.setdefault(q, "ident")
     for w in _WORD.findall(text):
         if w not in found:
             add(w.lower(), "word")
@@ -299,6 +301,38 @@ def textwrap_dedent(code):
 _RANGE = re.compile(r"^(\d+)\s*(?:-|:|,|\.\.)\s*(\d+)$")
 
 
+_WORD_NUM = re.compile(r"(?i)^(start|begin|top|first|from|end|last|bottom|to|line|lines|after|after_line|afterline"
+                       r"|before|before_line)[-_:=]?(\d+)?$")
+
+
+def word_numbers(tokens, total):
+    """Leading line-number tokens written with words turned into plain numbers: START-100 -> 1 100,
+    START-1 END-20 -> 1 20, START 1 -> 1, END -> last line, AFTER_LINE 5 -> 5. The rest is left as it is."""
+    out, i = [], 0
+    while i < len(tokens):
+        t = tokens[i]
+        if t.isdigit() or _RANGE.match(t):
+            out.append(t)
+            i += 1
+            continue
+        m = _WORD_NUM.match(t)
+        if not m:
+            break
+        w, n = m.group(1).lower(), m.group(2)
+        later = [x for x in tokens[i + 1:] if x.isdigit() or _RANGE.match(x) or _WORD_NUM.match(x)]
+        nxt = tokens[i + 1] if i + 1 < len(tokens) else ""
+        if n:
+            out += ["1", n] if w in ("start", "begin", "top", "first", "from") and int(n) > 1 and not later else [n]
+        elif nxt.isdigit() or _RANGE.match(nxt):
+            pass  # a label in front of a number: START 1, AFTER_LINE 5
+        elif w in ("start", "begin", "top", "first"):
+            out.append("1")
+        elif w in ("end", "last", "bottom"):
+            out.append(str(total))
+        i += 1
+    return out + tokens[i:]
+
+
 def numbers(tokens):
     """Line numbers from loose arguments: 12, 12-40, 12:40 and 12..40 all work."""
     out = []
@@ -360,8 +394,9 @@ def cmd_show(args):
         print("usage: dt show FILE NAME   (or dt show FILE LINE, dt show FILE START-END, or dt show FILE)")
         sys.exit(2)
     path, rest = rel(args[0]), [a for a in args[1:] if a.lower() not in ("in", "at", "line", "lines")]
-    nums = numbers(rest)
     total = len(read(path).split("\n"))
+    rest = word_numbers(rest, total)
+    nums = numbers(rest)
     if len(nums) >= 2:  # a line range, in any spelling
         show_lines(path, nums[0], nums[1])
         return
@@ -407,7 +442,7 @@ def cmd_show(args):
 
 
 def cmd_lines(args):
-    nums = numbers(args[1:])
+    nums = numbers(word_numbers(args[1:], len(read(rel(args[0])).split("\n")))) if args else []
     if not args or not nums:
         print("usage: dt lines FILE START END")
         sys.exit(2)
@@ -509,6 +544,11 @@ def splice(path, a, b, text):
         print("Change the line range or the text; do not resend the same command. "
               "Or use dt edit FILE, which needs no line numbers.")
         sys.exit(1)
+    if [l.rstrip() for l in new] == [l.rstrip() for l in orig[a - 1:b]]:
+        write_lines(path, orig)
+        print(f"NO CHANGE: the new lines are the same as lines {a}-{b}, so the file is unchanged. "
+              "Write the lines as they should be after the fix.")
+        sys.exit(1)
     lines = orig[:a - 1] + new + orig[b:]
     warn = []
     if new and a >= 2 and new[0].strip() and new[0].strip() == orig[a - 2].strip():
@@ -524,6 +564,10 @@ def splice(path, a, b, text):
     lo, hi = max(1, a - 3), min(len(lines), a + len(new) + 2)
     print(f"OK: {path} lines {a}-{b} now hold {len(new)} new line(s){note}. Result:")
     print(numbered(lines[lo - 1:hi], lo))
+    removed = orig[a - 1:b]
+    if removed and [l.strip() for l in removed] != [l.strip() for l in new][:len(removed)]:
+        print("Replaced these old lines:" + ("".join("\n  - " + l.strip()[:100] for l in removed[:6]))
+              + ("\n  ..." if len(removed) > 6 else ""))
 
 
 def try_lines(path, orig, a, b, new):
@@ -562,6 +606,8 @@ def indent_candidates(orig, a, b, new):
 def new_text(extra):
     """New lines from stdin (heredoc), or from a trailing quoted argument if the model passed them that way."""
     if extra:
+        if len(extra) > 1 and not any(" " in e or "\n" in e for e in extra):
+            return " ".join(extra) + "\n"  # dt insert FILE 1 import inspect: the words form one line
         return "\n".join(extra) + "\n"
     return sys.stdin.read()
 
@@ -599,6 +645,8 @@ def unescape(lines):
     out = []
     for l in lines:
         l = l.replace('\\"', '"').replace("\\'", "'")
+        if l.endswith("\\n"):
+            l = l[:-2]
         out += l.split("\\n") if "\\n" in l else [l]
     return out
 
@@ -644,8 +692,9 @@ def cmd_edit(args):
         print("usage: dt edit FILE <<'EOF'\n...old lines, copied from dt show...\n=====\n...new lines...\nEOF")
         sys.exit(2)
     path = rel(args[0])
+    insert_after = any(t.lower().startswith("after") for t in args[1:3])
     nums, words = [], []
-    for t in args[1:]:
+    for t in word_numbers(args[1:], len(read(path).split("\n"))):
         m = _RANGE.match(t)
         if m:
             nums += [int(m.group(1)), int(m.group(2))]
@@ -664,6 +713,15 @@ def cmd_edit(args):
             new = strip_numbers(body)
             a = nums[0]
             b = nums[1] if len(nums) > 1 else a
+            if not any(l.strip() for l in new):
+                print(f"dt edit got line numbers but no new lines (the <<'EOF' block is missing or empty), "
+                      f"so nothing was changed. Lines {a}-{b} now:")
+                print(numbered(lines[a - 1:b], a))
+                print(f"Use: dt edit {path} <<'EOF'  then the old lines, a line =====, the new lines, then EOF.")
+                sys.exit(1)
+            if insert_after:  # dt edit FILE AFTER_LINE 5 <<'EOF' ...: add lines after line 5
+                splice(path, a + 1, a, "\n".join(new) + "\n")
+                return
             file_first = lines[a - 1] if 0 < a <= len(lines) else ""
             first = next((l for l in new if l.strip()), "")
             apply_edit(path, a, b, edit_variants(file_first, first, new) if new else [new])
@@ -706,7 +764,7 @@ def cmd_edit(args):
 
 
 def cmd_replace(args):
-    nums, extra = split_args(args[1:], 2) if args else ([], [])
+    nums, extra = split_args(word_numbers(args[1:], len(read(rel(args[0])).split("\n"))), 2) if args else ([], [])
     if not nums:
         print("usage: dt replace FILE START END <<'EOF' ...new lines... EOF")
         sys.exit(2)
@@ -716,7 +774,7 @@ def cmd_replace(args):
 
 
 def cmd_insert(args):
-    nums, extra = split_args(args[1:], 1) if args else ([], [])
+    nums, extra = split_args(word_numbers(args[1:], len(read(rel(args[0])).split("\n"))), 1) if args else ([], [])
     if not nums:
         print("usage: dt insert FILE AFTER_LINE <<'EOF' ...new lines... EOF")
         sys.exit(2)
@@ -804,7 +862,7 @@ STATE = os.path.join(TASK_DIR, "attempts")
 START = os.path.join(TASK_DIR, "start")
 MAX_ATTEMPTS = 3
 NEW_ATTEMPT_CUTOFF_S = 130  # no new attempt after this many seconds since install; pick instead
-PYTEST_CAP_S = 45
+PYTEST_CAP_S = 30
 
 
 def elapsed():
@@ -824,6 +882,7 @@ def elapsed():
 
 
 NO_TESTS = "no tests selected"
+LAST_MSGS = {}
 
 
 def failing_tests(targets, kexpr=None):
@@ -833,13 +892,19 @@ def failing_tests(targets, kexpr=None):
     if kexpr:
         cmd += ["-k", kexpr]
     try:
-        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=PYTEST_CAP_S)
+        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=PYTEST_CAP_S,
+                           env={**os.environ, "COLUMNS": "300"})
     except subprocess.TimeoutExpired:
         return None
     if kexpr and r.returncode == 5:
         return NO_TESTS
     out = r.stdout + r.stderr
-    return {m.group(2).split(" - ")[0].strip() for m in re.finditer(r"^(FAILED|ERROR) (\S+.*)$", out, re.M)}
+    found = {}
+    for m in re.finditer(r"^(FAILED|ERROR) (\S+.*)$", out, re.M):
+        tid, _, msg = m.group(2).partition(" - ")
+        found[tid.strip()] = msg.strip()[:200]
+    LAST_MSGS.update(found)
+    return set(found)
 
 
 def attempts():
@@ -912,15 +977,24 @@ def cmd_save(args):
     patch_path = os.path.join(STATE, f"{n}.patch")
     with open(patch_path, "w") as fh:
         fh.write(diff)
+    earlier = [r for r in rows if r["diff"].strip() and r["new_failures"]
+               and norm_patch(r["diff"]) == norm_patch(diff)]
+    if diff.strip() and earlier:
+        print(f"Not saved: this is the same change as attempt {earlier[0]['n']}, which broke "
+              f"{earlier[0]['new_failures']} test(s). Change the logic, not just the wording.")
+        return
     new_fail = None
+    after = None
     if diff.strip() and targets:
-        # Tests named after the changed functions first: whole test files can be slow (some time out).
-        names = sorted({n for c in changed for n in changed_names(c)})
-        kexpr = " or ".join(dict.fromkeys(x for n in names for x in (n, n.replace("_", "")) if len(x) > 3)) or None
-        after = failing_tests(targets, kexpr)
-        if after == NO_TESTS:
-            kexpr = None
-            after = failing_tests(targets)
+        # Whole test files first, as the grader runs them; if that is too slow, only tests named after the change.
+        kexpr = None
+        after = failing_tests(targets)
+        if after is None:
+            names = sorted({n for c in changed for n in changed_names(c)})
+            kexpr = " or ".join(dict.fromkeys(x for n in names for x in (n, n.replace("_", "")) if len(x) > 3)) or None
+            after = failing_tests(targets, kexpr) if kexpr else None
+            if after == NO_TESTS:
+                after = None
         if after is not None:
             reset_tree()
             before = failing_tests(targets, kexpr)
@@ -936,7 +1010,10 @@ def cmd_save(args):
     elif new_fail is None:
         print(f"Attempt {n} saved. Tests could not be compared for this change.")
     elif new_fail:
-        print(f"Attempt {n} saved. It breaks {new_fail} test(s) that passed before the change.")
+        print(f"Attempt {n} saved. It breaks {new_fail} test(s) that passed before the change:")
+        for t in sorted(after - before)[:3]:
+            print(f"  {t}: {LAST_MSGS.get(t) or 'failed'}")
+        print("Read the error above: it tells you what your change got wrong.")
     else:
         print(f"Attempt {n} saved. It breaks no test that passed before.")
     # Leave the best attempt so far in the code, so a submit_patch at any moment sends the best fix.
@@ -998,9 +1075,31 @@ if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
         print(__doc__)
         sys.exit(2)
+    import warnings
+    warnings.filterwarnings("ignore")
+    sys.stderr = sys.stdout  # the harness shows only stderr when a command fails: keep dt's advice visible
     elapsed()  # start this task's clock on its first dt command
+    target, before = None, None
+    if sys.argv[1] in ("edit", "replace", "insert") and len(sys.argv) > 2:
+        target = os.path.join(ROOT, rel(sys.argv[2]))
+        try:
+            before = read(rel(sys.argv[2]))
+        except OSError:
+            target = None
     try:
-        COMMANDS[sys.argv[1]](sys.argv[2:])
+        try:
+            COMMANDS[sys.argv[1]](sys.argv[2:])
+        except SystemExit as e:
+            if target and e.code not in (0, None) and read(rel(sys.argv[2])) != before:
+                with open(target, "w", encoding="utf-8") as fh:
+                    fh.write(before)
+            raise
+        except Exception as e:  # noqa: BLE001
+            if target:
+                with open(target, "w", encoding="utf-8") as fh:
+                    fh.write(before)
+            print(f"dt {sys.argv[1]} failed ({type(e).__name__}: {e}); the file is unchanged.")
+            sys.exit(1)
         if sys.argv[1] in ("edit", "replace", "insert") and len(sys.argv) > 2 and is_dropped(rel(sys.argv[2])):
             print(f"WARNING: a change to {rel(sys.argv[2])} {DROPPED_MSG} (or the docs/examples the issue names).")
     except FileNotFoundError as e:
