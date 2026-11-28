@@ -33,7 +33,8 @@ for rel, text in FILES.items():
     path = AGENT_DIR / rel
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
-print(f"v12 written to {AGENT_DIR} with seed {SEED}:")
+MODEL_NAME = "gemma-4-e4b-it-qat-w4a16-ct"  # v12 runs on E4B; section 4 starts the server with MODEL_NAME
+print(f"v12 written to {AGENT_DIR} with seed {SEED}, MODEL_NAME = {MODEL_NAME}:")
 for p in sorted(AGENT_DIR.rglob("*")):
     if p.is_file():
         print("  ", p.relative_to(AGENT_DIR))
