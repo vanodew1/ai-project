@@ -4,3 +4,6 @@ __pycache__/
 .pytest_cache/
 CLAUDE.md
 .claude/
+
+# local-only run scripts (paths for one PC)
+harness/*.sh

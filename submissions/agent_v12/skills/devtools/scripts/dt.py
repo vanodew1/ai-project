@@ -248,9 +248,14 @@ def cmd_show(args):
     if len(args) == 1:
         outline(rel(args[0]))
         return
+    if len(args) == 3 and args[1].isdigit() and args[2].isdigit():  # dt show FILE START END
+        return cmd_lines(args)
     if len(args) != 2:
         sys.exit("usage: dt show FILE NAME   (or dt show FILE LINE, or dt show FILE for an outline)")
     path, name = rel(args[0]), args[1]
+    m = re.fullmatch(r"(\d+)\s*[-:,]\s*(\d+)", name)  # dt show FILE 42-143 (or 42:143)
+    if m:
+        return cmd_lines([args[0], m.group(1), m.group(2)])
     if name.isdigit():
         lines = read(path).split("\n")
         span = enclosing(path, int(name))

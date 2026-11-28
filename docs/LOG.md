@@ -83,3 +83,7 @@ training), 3 runs each, unless marked Kaggle.
 - Shared-/tmp bug confirmed: the attempt counter climbed 1 -> 12 across bugs. In 7 bugs the agent made an edit,
   `dt save` then said "all attempts used", restored another bug's attempt, and the fix was lost (patch size 0).
 - v12b (per-task state) is the fix; running it next on the same seed.
+
+**Repo cleanup for sharing (2026-11-28)**
+- Repo renamed gemma-pilot -> ai-project. Removed 5 harness/*.sh run scripts (paths for one PC only; still on disk, now ignored).
+- Added docs/learning-path.md and docs/learning-path-context.md. `dt show FILE START-END` now works like `dt lines`.

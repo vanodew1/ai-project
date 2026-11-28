@@ -7,7 +7,7 @@ Run `run_skill_script(skill_name="devtools", file_path="scripts/install.py")` on
 
 - `dt find "<issue title and every code name in the issue>"`: most likely files and definitions
 - `dt show FILE NAME`: a whole function or class with line numbers
-- `dt lines FILE START END`: any lines with numbers
+- `dt lines FILE START END` (or `dt show FILE START-END`): any lines with numbers
 - `dt callers NAME`: where NAME is defined and every place that uses it, outside tests
 - `dt replace FILE START END <<'EOF'` then the new lines, then `EOF`: replace lines START..END. Rejected, with the file unchanged, if the result does not parse.
 - `dt insert FILE AFTER <<'EOF'` then the new lines, then `EOF`: insert new lines after line AFTER
