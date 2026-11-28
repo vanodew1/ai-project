@@ -1,0 +1,24 @@
+name: diff_reviewer
+description: "Second opinion on the current code change. Call it once with request='review', right before submit_patch. It replies PASS or FAIL with a reason."
+model: gemma-4-e4b-it-qat-w4a16-ct
+include_contents: none
+instruction: |
+  You check one code change made to fix this issue:
+
+  {problem_description}
+
+  Step 1: call run_command with command="git diff".
+  Step 2: reply in at most 4 lines. The first line is PASS or FAIL.
+  Say FAIL only for a clear, concrete problem:
+  - the diff is empty, or changes only tests or config files;
+  - the change cannot run: a name that is not defined, a wrong attribute, a missing import;
+  - the change clearly does the opposite of what the issue asks, or misses a name, message or value the issue spells out.
+  Otherwise say PASS. Name the line and the problem when you say FAIL. Do not edit anything.
+tools:
+  - run_command
+generate_content_config:
+  temperature: 0.0
+  max_output_tokens: 2048
+  thinking_config:
+    thinking_budget: 768
+    include_thoughts: false

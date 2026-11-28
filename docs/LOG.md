@@ -134,3 +134,16 @@ training), 3 runs each, unless marked Kaggle.
 ## v17 (2026-11-28)
 - dt show NAME on a long function (fastapi's huge Doc() signatures) shows the first lines, skips the rest of the signature/docstring with a note, and shows the body. For 14873 the whole APIRouter.__init__ body now fits in 2.7k chars.
 - dt save removes stray untracked files created by shell redirects (14077's patch had a junk file named "=0.40.0,").
+
+## v18 (2026-11-29): research on bigger levers
+- Research covered sub-agents/multi-agent in ADK, LoRA status, the unused built-in tools and sampling. Notes are local only.
+- Dropped:
+  - Graph tools: the gold function in 6/16 vs dt find's 11/16, and 0 new.
+  - Parallel/Loop agents: shared /workspace, nudges restart workflows.
+  - Callbacks: the harness ignores them.
+  - Skill resources: never loaded.
+- v18 = v17 plus:
+  - A `diff_reviewer` sub-agent (agent_tool, include_contents none, temperature 0). It checks `git diff` against the issue once before submit; on a concrete FAIL the agent retries. Loads in the official compiler (CPU dry run).
+  - dt save makes attempt 2 the default after attempt 1 (in ~100 runs, dt retry was used 3 times). The same fix twice reports "two attempts agree" and goes to review.
+  - thinking_budget 2048 -> 3072 and max_output_tokens 4096 -> 6144 (thinking hit the cap mid-sentence in 10 steps).
+- LoRA: no adapter yet. The self-play data is still being collected by the training chat. Possible crash in train_lora.py:98 (target_modules also match vision/audio layers), reported to the user.

@@ -1,0 +1,19 @@
+name: swe_agent_v18
+model: gemma-4-e4b-it-qat-w4a16-ct
+instruction: !include prompts/system.md
+tools:
+  - run_command
+  - submit_patch
+  - agent_tool:
+      config_path: sub_agents/reviewer.yaml
+      skip_summarization: false
+skills:
+  - skills/devtools
+generate_content_config:
+  temperature: 0.2
+  top_p: 0.95
+  seed: 42
+  max_output_tokens: 6144
+  thinking_config:
+    thinking_budget: 3072
+    include_thoughts: true
