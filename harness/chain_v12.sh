@@ -9,7 +9,7 @@ for seed in 42 1 2; do
   [ -f $out/summary.json ] && continue
   rm -rf $dir; cp -r pilot/submissions/agent_v12 $dir; sed -i "s/seed: 42/seed: $seed/" $dir/agent.yaml
   docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "D:/AI Project:/proj" \
-    -e OPENAI_BASE_URL=http://host.docker.internal:8089/v1 -e OPENAI_API_KEY=EMPTY harness-runner:latest eval \
+    -e OPENAI_BASE_URL=http://host.docker.internal:8089/v1 -e OPENAI_API_KEY=EMPTY -w /proj --entrypoint python3 harness-runner:latest harness_runs/eval_kaggle_like.py eval \
     --tasks gemma-4-developer-agent/tasks.jsonl --snapshots-dir gemma-4-developer-agent/snapshots \
     --submission-dir $dir --results-dir $out \
     --max-time-minutes 4.0 --max-tool-calls 70 --max-turns 120 --timeout-seconds 120 --display quiet \

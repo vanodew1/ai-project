@@ -45,13 +45,27 @@ training), 3 runs each, unless marked Kaggle.
 - Fixing the home test environment for fastapi (a library version mismatch) was dropped: too slow
   for the time left. It doesn't affect Kaggle.
 
+**Later on Nov 28: making home runs match Kaggle**
+- v12, first home pass: **8 of 17** (v11 7, v1 8 on the same pass). It solved 3 bugs v11 missed and missed 2 that v11 solved.
+  The model usually stops after one attempt, so the extra attempts are rarely used.
+- Decision: put the GPU on training instead of more v12 passes. The other v12 passes can run in a free Kaggle notebook.
+- **Two home vs Kaggle differences found and fixed** (all earlier home scores were measured without them):
+  1. Thinking length. Kaggle caps the model's thinking at 2,048 tokens per step; our home server had no cap. The 12B
+     thought until it was cut off and never ran a command. Fix: `--reasoning-budget 2048` on the home server.
+  2. History compaction. Kaggle's scoring script summarises old steps once a run passes ~14k tokens (harness guide 7.2);
+     the public command line leaves it off, so long runs overflowed the 32k window. Fix: `harness/eval_kaggle_like.py`
+     runs the same harness with Kaggle's exact settings.
+- Training data: the 12B now runs agent v12 (the same prompt and tools the trained model will use) on the 73 training bugs.
+- Base model for training: `gemma-4-e4b-it-qat-q4_0-unquantized` from the competition's Kaggle model page. It is the
+  full-precision form of the quantization-aware model that Kaggle serves.
+
 ## Results
 
 | Version | Home (of 17), 3 runs | Kaggle |
 |---|---|---|
 | v1 | 8 / 7 / 5 | 0.05 |
 | v11 | 7 / 7 / 7 | not sent |
-| v12 | running | |
+| v12 | 8 / – / – (no thinking cap, no compaction) | |
 
 **Kaggle notebook test of v12 (2026-11-28)**
 - Made `submissions/agent_v12_kaggle_cell.py`: one cell that writes the v12 folder (with the dt skill)
