@@ -37,6 +37,11 @@ LLAMA = "http://127.0.0.1:8089/v1/chat/completions"
 BACKEND = "ollama"
 SEED = 42
 SEALED_REPO = "Textualize/rich"
+# Tests that fail at home even with the reference fix (no network, packages missing from the official wheels).
+# verify() ignores exactly these per task; build with `local_bench.py known-failures GOLD_RUN_DIR...`.
+KNOWN_FAILURES_FILE = OUT / "gold_known_failures.json"
+KNOWN_FAILURES = (json.loads(KNOWN_FAILURES_FILE.read_text(encoding="utf-8"))
+                  if KNOWN_FAILURES_FILE.exists() else {})
 
 MAX_STDOUT = 5000
 MAX_FILE_LINES = 150
@@ -200,9 +205,12 @@ def verify(task: dict, patch: str) -> dict:
             result["error"] = "test patch did not apply"
             return result
         targets = " ".join(f"'{p}'" for p in test_files if p.endswith(".py"))
+        # rich's tests never use inline_snapshot, and the plugin's `import attrs` finds rich's examples/attrs.py
+        # (setup.py puts every workspace folder on sys.path), which raises SystemExit before any test runs.
+        extra = "-p no:inline_snapshot " if task["repo"] == "Textualize/rich" else ""
         rc, out, err = box.sh(
             "PYTHONSAFEPATH=1 PYTHONNOUSERSITE=1 python3 -s -m pytest "
-            f"{targets} --junitxml=/tmp/junit.xml -p no:anyio -o timeout=0 "
+            f"{targets} --junitxml=/tmp/junit.xml -p no:anyio {extra}-o timeout=0 "
             "-o python_classes='Test* *Test' -q",
             timeout=VERIFY_TIMEOUT)
         result["exit_code"] = rc
@@ -215,9 +223,16 @@ def verify(task: dict, patch: str) -> dict:
             failed = sum(int(s.get("failures", 0)) + int(s.get("errors", 0)) for s in suites)
             skipped = sum(int(s.get("skipped", 0)) for s in suites)
             result["passed"], result["failed"] = tests - failed - skipped, failed
+            result["failed_ids"] = sorted(
+                f"{case.get('classname', '')}::{case.get('name', '')}" for case in root.iter("testcase")
+                if case.find("failure") is not None or case.find("error") is not None)
         except ET.ParseError:
             result["error"] = "no junit report"
-        result["resolved"] = rc == 0 and result["passed"] > 0 and result["failed"] == 0
+        known = set(KNOWN_FAILURES.get(task["instance_id"], []))
+        unexpected = [f for f in result.get("failed_ids", []) if f not in known]
+        excused = bool(known) and not unexpected
+        result["resolved"] = bool(result["passed"] > 0 and (rc == 0 or (rc == 1 and excused))
+                                  and (result["failed"] == 0 or excused))
     return result
 
 
@@ -660,6 +675,7 @@ def main() -> None:
     parser.add_argument("--backend", choices=["ollama", "llama"], default="ollama",
                         help="llama uses a llama-server already running on port 8089")
     parser.add_argument("--seed", type=int, default=42, help="sampling seed; vary it to measure luck")
+    parser.add_argument("--only", type=Path, help="JSON list of instance ids to run, such as a screen set")
     parser.add_argument("--time-minutes", type=float, help="override max_time_minutes, to see what a slow model could fix")
     args = parser.parse_args()
     global BACKEND, SEED
@@ -679,9 +695,14 @@ def main() -> None:
             with open(path, encoding="utf-8") as f:
                 gradable |= {r["instance_id"] for r in json.load(f)["tasks"] if r.get("resolved")}
         chosen = [t for t in chosen if t["instance_id"] in gradable]
+    if args.only:
+        keep = set(json.loads(args.only.read_text(encoding="utf-8")))
+        chosen = [t for t in chosen if t["instance_id"] in keep]
     chosen = chosen[: args.limit]
 
     label = args.mode if args.mode == "gold" else f"{args.model.replace(':', '-')}-{args.agent_file.stem}-s{args.seed}"
+    if args.only:
+        label += f"-{args.only.stem}"
     if args.time_minutes:
         label += f"-t{args.time_minutes:g}"
     run_dir = OUT / f"{time.strftime('%Y%m%d-%H%M%S')}-{label}"
