@@ -107,3 +107,5 @@ training), 3 runs each, unless marked Kaggle.
   13 worked: it pasted "131|" numbers into the new lines, added line numbers as arguments, or escaped quotes as \".
 - v14 dt edit accepts all of those, picks the copy near the last dt show when a block repeats, and unescapes \" text.
   Replaying the v13 Kaggle edits on the real snapshots: 7/49 succeed with v13 dt, 24/49 with v14 (the rest quote code that is not in the file).
+- **v14 Kaggle seed 1: 10/17 at home** (Kaggle grader 9/17), all 17 bugs kept a patch. v12b 7, v13 7, v12 1 on the same seed.
+  New: 14458, 14492, 14873, 9753 (all had failed edits before). Every dt edit in the run landed after at most 3 tries.
