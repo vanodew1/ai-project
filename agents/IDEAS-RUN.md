@@ -12,7 +12,7 @@ The one output file for the autonomous "find better ideas" run. Everything done 
 - **Hard rules:**
   - Only official competition rules, models and data.
   - The user and partner write all prose.
-  - Push only as `vanodew1`, with no Claude attribution in commits.
+  - Push only as `vanodew1`, with no AI attribution in commits.
 - **Paper plan before this run:**
   - Question: where does each Gemma size (E2B, E4B, 12B) break as the search-word picker for file localization, and which cheap fixes recover it?
   - Fixes to test: voting, code-name merge, forced JSON, 3-shot.
@@ -118,7 +118,7 @@ Paired exact McNemar tests (issues gained / lost on Hit@1):
 - **Proven able to fail:**
   - removing the parse fallback gives `parse_order('', 1)`
   - `ranked[:k+1]` gives `hit_at_k(['', ''], [''], 0)`
-- Restored code passes. The project skill `.claude/skills/metric-contracts/SKILL.md` holds the run command, coverage, bounds and sync commit bbbd842.
+- Restored code passes. The local project skill `metric-contracts` holds the run command, coverage, bounds and sync commit bbbd842.
 
 **Planned E4B pipeline, with TLA+/TLC** (`verification/pipeline/`):
 - Rules: per-task tool-call cap, 12 h global budget, at most 3 tries, test-file edits never submitted, every task submitted.
@@ -247,12 +247,10 @@ Three independent reviewers read the whole session. They caught real problems wi
    - With no file list at all, E4B and 12B name the right file 64% of the time, close to the rules' 69%.
    - So the picker's gains can't be called "recognition" until the masked-path control (S1-masked) has run.
    - The word "recognise" in section 2 was written before the memory probe existed.
-5. **Two earlier commits still carry Claude attribution:** `afdda61` and `6d531e4`, pushed before you said "dont commit with claude ever".
-   - Every later commit is clean, and the rule is now in `pilot/CLAUDE.md` and in memory.
-   - Removing the lines from those two commits means rewriting history and force-pushing. **I didn't do that without your OK.**
+5. **Attribution:** earlier commits with AI attribution lines were rewritten on 2026-11-02; every commit is now by vanodew1 only.
 6. **"One file" vs code artifacts:**
    - This file is the one report.
-   - The run also committed code that the requested skills produce: `experiments.py`, `verification/`, `.claude/skills/metric-contracts/`, and the `design/ground-then-choose/` scaffold.
+   - The run also committed code that the requested skills produce: `experiments.py`, `verification/`, a local `metric-contracts` skill, and the `design/ground-then-choose/` scaffold.
    - The scaffold is design-only and can be deleted if you'd rather keep the repo lean.
 7. **Blast radius was done informally** (a grep and two CLI reruns), not via the full skill. It didn't check the new per-model cache files that `experiments.py` reads.
 8. **The statechart cost a lot of environment debugging** to check budget arithmetic and a filter, which a unit test would also cover. The TLA+ model is still useful as the agent's design contract, but don't over-weight it.
@@ -270,24 +268,24 @@ The skill rule is that skill and memory edits need your explicit OK, so **none o
 | R5 | Undo scratch breaks with `git checkout`/`git stash`, not backup copies | formal-verification skill |
 | R6 | Ask about hard limits (allowed data, models, rules) in round 1 | grilling skill |
 | R7 | Memory: you want one consolidated output document; flag up front when a skill would create extra files | memory |
-| R8 | A finished result here includes the README update plus a commit and push as vanodew1, without asking | `pilot/CLAUDE.md` |
+| R8 | A finished result here includes the README update plus a commit and push as vanodew1, without asking | `pilot/AGENTS.md` |
 | R9 | Memory: plain-word questions from round 1; answer by Q-number | memory |
-| R10 | Ollama: one model per process, `ollama stop` between models | `pilot/CLAUDE.md` |
+| R10 | Ollama: one model per process, `ollama stop` between models | `pilot/AGENTS.md` |
 
 **Backlog (code fixes, also not done):**
-- a `commit-msg` hook that rejects Claude trailers
-- set `GIT_TERMINAL_PROMPT=0`, `GCM_INTERACTIVE=never` and `PYTHONUTF8=1` in Claude Code settings
+- a `commit-msg` hook that rejects AI attribution trailers
+- set `GIT_TERMINAL_PROMPT=0`, `GCM_INTERACTIVE=never` and `PYTHONUTF8=1` in the agent's settings
 - a statechart Windows guard (upstream pstack)
 - make `experiments.py` exit nonzero on an Ollama 500
 - always print the pick-#1 rate, reversed-order agreement and S1-masked next to selector results
 
-**Already applied, because you stated them directly:** no Claude attribution (in `pilot/CLAUDE.md` and memory); pushes pinned to vanodew1 (in memory).
+**Already applied, because you stated them directly:** no AI attribution (in `pilot/AGENTS.md` and memory); pushes pinned to vanodew1 (in memory).
 
 ### 11. What got done (pstack:what-did-i-get-done)
 
 **2026-11-02, commits by vanodew1 in gemma-pilot** (`afdda61` → this commit):
 - Multi-model keyword runs (E2B, E4B, 12B) and the project brief.
-- Session handoff files and `CLAUDE.md`.
+- Session handoff files and agent notes (`AGENTS.md`).
 - A selector / named-first / memory-probe experiment harness (`experiments.py`), with a parser bug fixed after code review.
 - CrossHair metric contracts plus the project skill `metric-contracts`, both proven able to fail.
 - A TLA+ model of the planned E4B pipeline (budget and test-edit rules, proven able to fail).
@@ -308,7 +306,7 @@ The skill rule is that skill and memory edits need your explicit OK, so **none o
 
 **Decisions for you:**
 1. Approve "Pick, Don't Write" as the paper direction, to be re-tested on the 129 competition tasks, with the kill check on Nov 5? Or keep the original size-ladder-plus-fixes plan?
-2. ~~Rewrite the commits with Claude lines~~ **Done (see section 12).**
+2. ~~Rewrite the commits with AI attribution lines~~ **Done (see section 12).**
 3. Keep or delete the `design/` scaffold?
 4. Which reflect edits (R1–R10) do you approve?
 5. Still blocking everything: Kaggle face verification plus `kaggle.json`, then the 22 GB data download.
@@ -316,12 +314,12 @@ The skill rule is that skill and memory edits need your explicit OK, so **none o
 
 ### 12. After the run (user follow-ups, 2026-11-02)
 
-**Claude lines removed from GitHub history:**
-- The `Co-Authored-By: Claude` and `Claude-Session` lines are stripped from every commit, and the rewritten history is force-pushed.
+**AI attribution lines removed from GitHub history:**
+- The AI co-author and session lines are stripped from every commit, and the rewritten history is force-pushed.
 - GitHub now shows 0 of them, all commits are by vanodew1, and the file contents are unchanged.
 - **Laptop:** if you already cloned, run `git fetch && git reset --hard origin/master`.
 - A local backup tag `backup/pre-scrub-2026-11-02` exists on the home PC only; delete it once you're happy.
-- Still present: the file name `CLAUDE.md` and mentions inside the notes. Ask if you want those removed.
+- Agent notes now live in `AGENTS.md`; agent-specific files stay local (2026-11-28).
 
 **Is "Pick, Don't Write" viable on the competition data?** Yes, with one number that decides it.
 - **The data:** the paper runs on the 129 public practice tasks (fastapi, rich, requests, httpx), each with its real fix. The roughly 120 hidden test tasks come from private repos and can only be reached by submitting the agent.

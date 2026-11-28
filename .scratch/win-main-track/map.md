@@ -24,7 +24,7 @@ Settled while charting (2026-11-09):
 - Start from a single agent with a short prompt; the official sample is only a format example. One change per submission, logging every score.
 - Every submission is budgeted to finish within 10 hours at worst, because going over 12 hours scores zero.
 
-Standing preferences: plain words. Numbered grilling questions with a recommended answer, worded so "yes" accepts it. The user and partner write report prose themselves. Push only as GitHub account `vanodew1`, with no Claude attribution.
+Standing preferences: plain words. Numbered grilling questions with a recommended answer, worded so "yes" accepts it. The user and partner write report prose themselves. Push only as GitHub account `vanodew1`, with no AI attribution.
 
 ## Decisions so far
 

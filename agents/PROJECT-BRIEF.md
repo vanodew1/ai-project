@@ -15,7 +15,7 @@ One-file summary of everything decided and researched on 2026-11-02. The detaile
 | Team | Team of 2. Get the RA to confirm this in writing. Both join the paper track as one team before Nov 12. |
 | Paper angle | "Where does a small Gemma 4 model break as the search-word picker, and which cheap fixes bring it back?" |
 | Data | Python only for now; many repos, a few hundred issues. Lock the method before testing on new data. |
-| Writing | Both of you write the prose yourselves. Claude helps with structure, numbers, figures and review. |
+| Writing | Both of you write the prose yourselves. The coding agent helps with structure, numbers, figures and review. |
 | Main track | Starter agent on 12B submitted by about Nov 16, then one submission per improvement. |
 | Work split | Postponed. |
 | Failing | A model fails if its Hit@1 doesn't beat the rules-only score on the same tasks. |

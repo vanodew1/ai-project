@@ -1,10 +1,10 @@
 # Session handoff (2026-11-02)
 
-How to continue this Claude Code session on another machine. Read this, then `PROJECT-BRIEF.md` (decisions, rules, paper plan) and `sources/` (cited details).
+How to continue this coding-agent session on another machine. Read this, then `PROJECT-BRIEF.md` (decisions, rules, paper plan) and `sources/` (cited details).
 
 ## Resume prompt
 
-Paste this into a new Claude Code session opened in the cloned `gemma-pilot` folder:
+Paste this into a new coding-agent session opened in the cloned `gemma-pilot` folder:
 
 > Read agents/SESSION-HANDOFF.md and agents/PROJECT-BRIEF.md. We're continuing the grilling session (grill-with-docs) about winning the Gemma 4 competition. Pick up from "Open questions" below.
 
@@ -19,7 +19,7 @@ Paste this into a new Claude Code session opened in the cloned `gemma-pilot` fol
 - **Only official competition rules, models and data.** No outside benchmarks (no SWE-bench Lite or SWE-rebench). Flag anything external as a question.
 - Plain words. When something is unclear, they ask for `/pstack:bro`-style rewrites. Keep answers short.
 - Grilling format: numbered questions, each with a recommended answer, worded so "yes" accepts it.
-- The user and partner write all report and paper prose themselves. Claude does code, experiments, research, figures and number checks.
+- The user and partner write all report and paper prose themselves. The agent does code, experiments, research, figures and number checks.
 - **Git: always push as `vanodew1`, never `Vanodew`** (a different account). This repo's local git config has a credential helper that does this on the home PC. On a new machine, check `gh auth status` and use `vanodew1`.
 - Commits so far are authored as vanodew1. Nothing was ever pushed from Vanodew; that one attempt was rejected.
 
@@ -60,7 +60,7 @@ Q1–Q23 are answered; see the table in `PROJECT-BRIEF.md` §1. In short:
 2. **`kaggle.json` API token** in `~/.kaggle/` (Windows: `C:\Users\<you>\.kaggle\kaggle.json`). Never paste its contents into chat.
 3. Then: `pip install kaggle` and `kaggle competitions files gemma-4-developer-agent`.
 
-## Next steps for Claude once the data is unlocked
+## Next steps for the agent once the data is unlocked
 
 1. Download **all** the competition data (22.42 GB, user's choice) to `comp-data/` next to this repo, on the drive with space (home PC: `D:\AI Project\comp-data\`). Unzip it, delete the zip, and add it to `.gitignore`.
 2. Rebuild the pilot on the 129 tasks (`tasks.jsonl` plus `snapshots/`). Gold files = non-test source files the reference `patch` touches. Freeze the rules first.
@@ -81,4 +81,4 @@ See README "Model size check". All model replies are cached in `data/`, so `pyth
 
 - **Home PC:** RTX 5070 Ti 16 GB. Ollama models at `D:\OllamaModels` (`OLLAMA_MODELS`): gemma4:12b, e4b, e2b. WSL2 Ubuntu and Docker Desktop are installed.
 - **Laptop:** clone, then `pip install datasets rank_bm25 "pytest==8.3.5"` and clone `repos/requests` and `repos/flask` (see HANDOFF.md). Heavy GPU runs should stay on the home PC unless the laptop has a GPU.
-- Claude's memory files live only on the home PC; the key one (competition-only scope) is copied into this file.
+- The agent's memory files live only on the home PC; the key one (competition-only scope) is copied into this file.
