@@ -52,3 +52,8 @@ training), 3 runs each, unless marked Kaggle.
 | v1 | 8 / 7 / 5 | 0.05 |
 | v11 | 7 / 7 / 7 | not sent |
 | v12 | running | |
+
+**Kaggle notebook test of v12 (2026-11-28)**
+- Made `submissions/agent_v12_kaggle_cell.py`: one cell that writes the v12 folder (with the dt skill)
+  into a copy of the Getting Started notebook, sets the seed, and picks the 17 screen bugs.
+- Checked at home: the files it writes match agent_v12 exactly. Next: run seeds 1 and 2 on Kaggle.
