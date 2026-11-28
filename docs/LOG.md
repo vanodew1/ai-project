@@ -101,3 +101,9 @@ training), 3 runs each, unless marked Kaggle.
 - v13 dt: `show` takes ranges and prints small/text files in full; `Class.method` lookup; new `dt edit` (old lines ===== new lines, no line
   numbers); auto indentation repair; compile check; warnings for duplicated/removed lines; `find TEXT FILE` greps the file; save runs related tests first.
 - Prompt: use `dt edit`, dt is a shell command not a tool, single quotes for find, no empty submits, retry when tests break. Cell: `agent_v13_kaggle_cell.py`.
+
+**Kaggle v13 seed 1 + v14 (2026-11-28)**
+- v13 home grade 7/17 (same count as v12b, different bugs: +14794, +14851, -14301, -6644). The model used dt edit 61 times but only
+  13 worked: it pasted "131|" numbers into the new lines, added line numbers as arguments, or escaped quotes as \".
+- v14 dt edit accepts all of those, picks the copy near the last dt show when a block repeats, and unescapes \" text.
+  Replaying the v13 Kaggle edits on the real snapshots: 7/49 succeed with v13 dt, 24/49 with v14 (the rest quote code that is not in the file).
