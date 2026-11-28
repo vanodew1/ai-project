@@ -92,3 +92,5 @@ training), 3 runs each, unless marked Kaggle.
 - Kaggle grader: 4/17 resolved (fastapi_14077, 14301, 14786, requests_6644), vs v12 2/17 on the same seed.
 - Fix confirmed: every bug started at "Attempt 1", retries happened again, and 15/17 bugs kept a patch (v12: 6/17).
 - Still weak: `dt replace` rejects many edits (indentation), and `dt save` hits its 45 s test cap on requests bugs.
+- Home grader on the same v12b patches: 7/17 (adds requests_7205, 7309, 7315, which the notebook grader marked failed).
+  v12 on the same seed: 1/17 at home. Home seed 42 for v12 was 8/17.
