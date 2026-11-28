@@ -122,3 +122,9 @@ training), 3 runs each, unless marked Kaggle.
   - dt understands START-100, START-1 END-20, AFTER_LINE 5 and END. `dt edit FILE N` with no new lines no longer deletes the line. Inline words form one line. A failed edit always restores the file. Output goes to stdout only, because the harness hides stdout on failure.
   - It reports a no-op edit as NO CHANGE and shows which old lines an edit replaced. unescape no longer adds blank lines. dt find keeps quoted keys like "$ref" as search terms.
   - Replay of the past Kaggle edits with the v15 dt: v14 traces 12 -> 14 OK, v13 traces 24 -> 28 OK.
+
+## v16 (2026-11-28): research-driven find/show changes
+- Research (17 bugs x 4 Kaggle runs, published scaffolds, harness settings) showed the agent mostly fails by editing the wrong function, and it uses only ~63 of 240 s.
+- `dt find` now also lists the 6 best-matching functions with line ranges. It skips docs/scripts unless the issue is about docs, and keeps short quoted keys like "$ref". Offline check on the 17 snapshots: gold function listed 0 -> 11 of 16; gold file in top 3: 11 -> 13.
+- `dt show` prints the "relies on" hints before the code and cuts code to fit the harness's 5000-char output (the hints used to get cut off; for 9555 they point at the gold function).
+- Prompt: the repro must call the real library, not a mock.
