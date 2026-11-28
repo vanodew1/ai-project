@@ -109,3 +109,8 @@ training), 3 runs each, unless marked Kaggle.
   Replaying the v13 Kaggle edits on the real snapshots: 7/49 succeed with v13 dt, 24/49 with v14 (the rest quote code that is not in the file).
 - **v14 Kaggle seed 1: 10/17 at home** (Kaggle grader 9/17), all 17 bugs kept a patch. v12b 7, v13 7, v12 1 on the same seed.
   New: 14458, 14492, 14873, 9753 (all had failed edits before). Every dt edit in the run landed after at most 3 tries.
+
+## v14 Kaggle seed 2 + v15 (2026-11-28)
+- v14 seed 2 on Kaggle: 6/17 by the Kaggle grader (seed 1 was 9). Files lost when the session reset, so no home grade.
+- Found: the official harness deletes changes to pyproject.toml, setup.cfg, tox.ini, conftest.py and test files before grading (verification.py). On 14492 the agent only edited pyproject.toml, so its patch was empty.
+- v15 = v14 + dt warns right after an edit to one of those files, dt save leaves them out (and does not use up an attempt if nothing else changed), prompt says so.
