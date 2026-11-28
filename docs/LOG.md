@@ -87,3 +87,8 @@ training), 3 runs each, unless marked Kaggle.
 **Repo cleanup for sharing (2026-11-28)**
 - Repo renamed gemma-pilot -> ai-project. Removed 5 harness/*.sh run scripts (paths for one PC only; still on disk, now ignored).
 - Added docs/learning-path.md and docs/learning-path-context.md. `dt show FILE START-END` now works like `dt lines`.
+
+**Kaggle v12b seed 1 result (2026-11-28)**
+- Kaggle grader: 4/17 resolved (fastapi_14077, 14301, 14786, requests_6644), vs v12 2/17 on the same seed.
+- Fix confirmed: every bug started at "Attempt 1", retries happened again, and 15/17 bugs kept a patch (v12: 6/17).
+- Still weak: `dt replace` rejects many edits (indentation), and `dt save` hits its 45 s test cap on requests bugs.
