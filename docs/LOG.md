@@ -94,3 +94,10 @@ training), 3 runs each, unless marked Kaggle.
 - Still weak: `dt replace` rejects many edits (indentation), and `dt save` hits its 45 s test cap on requests bugs.
 - Home grader on the same v12b patches: 7/17 (adds requests_7205, 7309, 7315, which the notebook grader marked failed).
   v12 on the same seed: 1/17 at home. Home seed 42 for v12 was 8/17.
+
+**v13: dt fixes from the Kaggle v12b traces (2026-11-28)**
+- Read all 34 Kaggle traces. Main losses: line ranges in `dt show` failed (29 calls), line-number edits were stale or cut a
+  statement (32 rejections in v12b), bad edits that parsed were accepted, and `dt save` timed out on requests (test_requests.py needs network).
+- v13 dt: `show` takes ranges and prints small/text files in full; `Class.method` lookup; new `dt edit` (old lines ===== new lines, no line
+  numbers); auto indentation repair; compile check; warnings for duplicated/removed lines; `find TEXT FILE` greps the file; save runs related tests first.
+- Prompt: use `dt edit`, dt is a shell command not a tool, single quotes for find, no empty submits, retry when tests break. Cell: `agent_v13_kaggle_cell.py`.
