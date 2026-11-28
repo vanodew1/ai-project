@@ -7,7 +7,6 @@ import shutil
 import pandas as pd
 import yaml
 from google.adk.agents.context_cache_config import ContextCacheConfig
-from google.adk.apps._configs import EventsCompactionConfig
 from swegemma.config import EvalConfig, build_submission_limits
 from swegemma.evaluate import Evaluator
 
@@ -70,7 +69,8 @@ eval_config = EvalConfig(
     generation_constraints=gen_constraints,
     adapter_manifest=adapters,
     context_cache_config=ContextCacheConfig(min_tokens=2048, ttl_seconds=1800, cache_intervals=10),
-    events_compaction_config=EventsCompactionConfig(
+    # plain dict: App accepts it even if ADK's config class was imported twice in the notebook
+    events_compaction_config=dict(
         compaction_interval=15,
         overlap_size=2,
         token_threshold=14336,

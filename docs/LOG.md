@@ -114,3 +114,6 @@ training), 3 runs each, unless marked Kaggle.
 - v14 seed 2 on Kaggle: 6/17 by the Kaggle grader (seed 1 was 9). Files lost when the session reset, so no home grade.
 - Found: the official harness deletes changes to pyproject.toml, setup.cfg, tox.ini, conftest.py and test files before grading (verification.py). On 14492 the agent only edited pyproject.toml, so its patch was empty.
 - v15 = v14 + dt warns right after an edit to one of those files, dt save leaves them out (and does not use up an attempt if nothing else changed), prompt says so.
+
+**Kaggle section 5 fix (2026-11-28)**
+- v15 run failed every bug in 5 s: App rejected EventsCompactionConfig (class loaded twice in the notebook). Cell now passes a plain dict, which App always accepts.
