@@ -77,3 +77,9 @@ training), 3 runs each, unless marked Kaggle.
   attempts in one shared `/tmp/dt`. From bug 2 on it counted earlier bugs' attempts and could apply their patches.
 - v12b keeps each bug's attempts and clock in its own folder (keyed on the workspace path). Same behavior at home.
 - Tested with two fake tasks: v12 said "Attempt 2" on the second task, v12b says "Attempt 1". Cell: `agent_v12b_kaggle_cell.py`.
+
+**Kaggle v12 seed 1 result (2026-11-28)**
+- Kaggle grader: 2/17 resolved (fastapi_14301; requests_6644 counted resolved with an empty patch). Home seed 42 was 8/17.
+- Shared-/tmp bug confirmed: the attempt counter climbed 1 -> 12 across bugs. In 7 bugs the agent made an edit,
+  `dt save` then said "all attempts used", restored another bug's attempt, and the fix was lost (patch size 0).
+- v12b (per-task state) is the fix; running it next on the same seed.
