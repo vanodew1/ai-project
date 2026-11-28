@@ -13,6 +13,7 @@ import json
 import random
 
 import torch
+import torch.utils.checkpoint
 from datasets import Dataset
 from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
 from transformers import (AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, DataCollatorForSeq2Seq,
@@ -52,7 +53,8 @@ def render(msgs, gen=False):
         for c in m.get("tool_calls", []) or []:
             if isinstance(c["function"]["arguments"], str):
                 c["function"]["arguments"] = json.loads(c["function"]["arguments"])
-    return tok.apply_chat_template(msgs, tools=TOOLS, tokenize=False, add_generation_prompt=gen)
+    return tok.apply_chat_template(msgs, tools=TOOLS, tokenize=False, add_generation_prompt=gen,
+                                   enable_thinking=True)  # Kaggle runs with thinking on
 
 
 def encode(example):
@@ -89,21 +91,59 @@ if args.check_only:
     raise SystemExit
 
 model = AutoModelForCausalLM.from_pretrained(
-    args.model, dtype=torch.bfloat16, device_map={"": 0}, attn_implementation="sdpa",
+    args.model, dtype=torch.bfloat16, device_map={"": 0},
+    attn_implementation={"": "sdpa", "text_config": "sdpa", "vision_config": "eager", "audio_config": "eager"},
     quantization_config=BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
                                            bnb_4bit_compute_dtype=torch.bfloat16, bnb_4bit_use_double_quant=True))
-model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
+# prepare_model_for_kbit_training would upcast the frozen bf16 embeddings (2.8B params incl. per-layer tables) to fp32: ~11 GB.
+model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+# The per-layer embedding table (262k x 10752 bf16, 5.6 GB) is frozen and only looked up: keep it in CPU RAM.
+_PLE = {}  # held outside the module so Trainer's model.to(cuda) cannot move it back
+def _cpu_lookup(mod, ids):
+    return (torch.nn.functional.embedding(ids.cpu(), _PLE["w"]) * mod.scalar_embed_scale).to(ids.device)
+for _name, _mod in model.named_modules():
+    if _name.endswith("embed_tokens_per_layer"):
+        _PLE["w"] = _mod.weight.data.to("cpu")
+        _mod.weight = torch.nn.Parameter(torch.zeros(1, 1, dtype=torch.bfloat16, device="cuda"), requires_grad=False)
+        _mod.forward = _cpu_lookup.__get__(_mod)
+torch.cuda.empty_cache()
+print("GPU GB after load:", round(torch.cuda.memory_allocated() / 2**30, 1))
 model = get_peft_model(model, LoraConfig(r=args.rank, lora_alpha=2 * args.rank, lora_dropout=0.05, bias="none",
-                                         target_modules=["q_proj", "k_proj", "v_proj", "o_proj"],
+                                         target_modules=r".*language_model.*\.(q_proj|k_proj|v_proj|o_proj)",
                                          task_type="CAUSAL_LM"))
 model.print_trainable_parameters()
+print("text attention:", model.get_base_model().config.get_text_config()._attn_implementation)
 
-trainer = Trainer(
+class SparseLossTrainer(Trainer):
+    """Loss on trained positions only, in chunks. The full 16k x 262k logits tensor (8 GB) does not fit 16 GB."""
+    def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
+        labels = inputs["labels"]
+        inner = model.get_base_model()
+        hidden = inner.model(input_ids=inputs["input_ids"], attention_mask=inputs["attention_mask"],
+                             use_cache=False, return_dict=True).last_hidden_state
+        target = labels[:, 1:]
+        b, t = (target != -100).nonzero(as_tuple=True)
+        h, y = hidden[b, t], target[b, t]  # hidden at position t predicts token t+1
+        cap = inner.config.get_text_config().final_logit_softcapping
+
+        def chunk_loss(hc, yc):
+            logits = inner.lm_head(hc).float()
+            if cap:
+                logits = torch.tanh(logits / cap) * cap
+            return torch.nn.functional.cross_entropy(logits, yc, reduction="sum")
+
+        total = sum(torch.utils.checkpoint.checkpoint(chunk_loss, h[i:i + 1024], y[i:i + 1024], use_reentrant=False)
+                    for i in range(0, len(y), 1024))
+        loss = total / (num_items_in_batch if num_items_in_batch else max(len(y), 1))
+        return (loss, None) if return_outputs else loss
+
+
+trainer = SparseLossTrainer(
     model=model,
     args=TrainingArguments(output_dir=args.out + "-ckpt", per_device_train_batch_size=1, gradient_accumulation_steps=8,
                            num_train_epochs=args.epochs, learning_rate=args.lr, lr_scheduler_type="cosine",
-                           warmup_ratio=0.05, logging_steps=1, save_strategy="no", bf16=True,
-                           gradient_checkpointing=True, report_to=[], optim="paged_adamw_8bit"),
+                           warmup_steps=1, logging_steps=1, save_strategy="no", bf16=True,
+                           gradient_checkpointing=True, gradient_checkpointing_kwargs={"use_reentrant": False}, report_to=[], optim="paged_adamw_8bit"),
     train_dataset=Dataset.from_list(enc),
     data_collator=DataCollatorForSeq2Seq(tok, padding=True, label_pad_token_id=-100),
 )

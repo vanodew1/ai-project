@@ -147,3 +147,23 @@ training), 3 runs each, unless marked Kaggle.
   - dt save makes attempt 2 the default after attempt 1 (in ~100 runs, dt retry was used 3 times). The same fix twice reports "two attempts agree" and goes to review.
   - thinking_budget 2048 -> 3072 and max_output_tokens 4096 -> 6144 (thinking hit the cap mid-sentence in 10 steps).
 - LoRA: no adapter yet. The self-play data is still being collected by the training chat. Possible crash in train_lora.py:98 (target_modules also match vision/audio layers), reported to the user.
+
+## LoRA: E4B self-training (2026-11-29)
+- Data: E4B ran v12 on the 73 train_set bugs with 3 seeds at Kaggle limits (`e4b_selfplay.sh`). It solved 8, 6 and 11 per seed. That gave 25 passing traces across 14 bugs (`make_sft_data.py`); the screen set was held out.
+- Training (`train_lora.py`): QLoRA, rank 16, q/k/v/o on the language model only, 2 epochs, 8 steps, 9 min on the 16 GB GPU. Loss 0.34 -> ~0.24. Adapter is 36 MB.
+- Fixes needed to fit in 16 GB:
+  - No `prepare_model_for_kbit_training`, which upcast the 2.8B embedding params to fp32.
+  - Per-layer embedding table kept in CPU RAM.
+  - Loss computed in chunks on trained tokens only (full logits would be 8 GB).
+  - sdpa attention for text, eager for audio.
+  - Max length 12288.
+- Home A/B (v14, screen set, llama.cpp with a GGUF LoRA, `chain_lora.sh`):
+
+  | seed | v14 + LoRA | v14 |
+  |---|---|---|
+  | 1 | 6/17 | 5/17 |
+  | 2 | 8/17 | 12/17 |
+  | total | 14/34 | 17/34 |
+
+  No sign of a gain. The same config swung 5 -> 12 between seeds.
+- Kaggle check (v19 + adapter, run-d) is pending.
