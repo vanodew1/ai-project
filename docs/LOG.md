@@ -129,3 +129,8 @@ training), 3 runs each, unless marked Kaggle.
 - `dt show` prints the "relies on" hints before the code and cuts code to fit the harness's 5000-char output (the hints used to get cut off; for 9555 they point at the gold function).
 - Prompt: the repro must call the real library, not a mock.
 - v15 Kaggle seed 1: 8/17 home grade (v14 seed 1: 10). It lost 14492 (edited tutorial001 instead of tutorial001_1), 9753 (first opened scripts/translate.py) and 6644, and gained 7315. The same mistakes still happen: wrong function on 7427 (proxy_bypass_registry), and a pile of failed line-number edits on 9555. v16's find/show changes target 9753, 7427 and 9555.
+- v16 Kaggle seed 1: 7/17 home grade (Kaggle grader 4). New: requests_7427 solved for the first time ever (dt find listed should_bypass_proxies first); 7205 and 7315 solved too. Lost: 14873, because v16 cut long dt show output to fit and the agent never saw the __init__ body. Also lost 14458 and 14794 (different logic, model luck) and 6644.
+
+## v17 (2026-11-28)
+- dt show NAME on a long function (fastapi's huge Doc() signatures) shows the first lines, skips the rest of the signature/docstring with a note, and shows the body. For 14873 the whole APIRouter.__init__ body now fits in 2.7k chars.
+- dt save removes stray untracked files created by shell redirects (14077's patch had a junk file named "=0.40.0,").
